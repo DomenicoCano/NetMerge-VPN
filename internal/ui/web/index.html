@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetMerge VPN — Управление сетями</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" id="brandDot"></div>
+        <div>
+          <div class="brand-title">NetMerge VPN</div>
+          <div class="brand-sub" id="appVersion">v1.0.0</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="overview">
+          <span class="nav-ico">⚡</span> Обзор и VPN
+        </button>
+        <button class="nav-btn" data-tab="adapters">
+          <span class="nav-ico">🌐</span> Сетевые адаптеры
+        </button>
+        <button class="nav-btn" data-tab="bypass">
+          <span class="nav-ico">🚀</span> Исключения (Мимо VPN)
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="nav-ico">⚙️</span> Настройки и Логи
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-status" id="sidebarVpnPill">Проверка VPN...</div>
+        <button class="btn-quit" id="btnQuit" title="Полностью остановить программу и выгрузить из трея">
+          Завершить работу
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="status-badge" id="mergeBadge">
+            <span class="pulse-dot"></span>
+            <span id="mergeStatusText">Загрузка...</span>
+          </div>
+          <div class="error-banner hidden" id="errorBanner"></div>
+          <div class="warn-banner hidden" id="conflictBanner"></div>
+        </div>
+        <div class="topbar-right">
+          <div class="total-speed">
+            <span class="speed-down" title="Суммарная загрузка">↓ <b id="totalDown">0.0</b></span>
+            <span class="speed-up" title="Суммарная отдача">↑ <b id="totalUp">0.0</b></span>
+            <span class="speed-unit">Мбит/с</span>
+          </div>
+          <button class="btn-primary" id="btnToggle">Включить</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW & VPN -->
+      <section class="tab active" id="tab-overview">
+        <div class="guide-card" id="onboardingCard">
+          <div class="guide-head">
+            <div>
+              <div class="guide-title" id="guideTitle">Как объединить интернет-каналы (подключена только 1 сеть)</div>
+              <div class="guide-sub" id="guideSub">Чтобы суммировать скорость (и ускорить VPN), подключите второй источник интернета:</div>
+            </div>
+            <button class="btn-secondary hidden" id="btnToggleGuide">Показать памятку</button>
+          </div>
+          <div class="guide-steps" id="guideSteps">
+            <div class="guide-step">
+              <div class="step-num">1</div>
+              <div>
+                <b>Android-телефон по USB (проще всего):</b> подключите телефон кабелем к ПК → на телефоне откройте <i>Настройки → Точка доступа / Модем</i> → включите <b>«USB-модем»</b>. Через 3 секунды вторая сеть появится ниже автоматически.
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="step-num">2</div>
+              <div>
+                <b>iPhone по USB или второй Wi-Fi:</b> подключите iPhone кабелем (нажмите <i>Доверять</i>) и включите <b>Режим модема</b>, либо подключите второй USB-Wi-Fi адаптер / кабель Ethernet с другим интернетом.
+              </div>
+            </div>
+            <div class="guide-step">
+              <div class="step-num">3</div>
+              <div>
+                <b>Happ VPN оставьте включённым (Системный прокси):</b> NetMerge сам направит программы через Happ и автоматически сложит скорость всех сетей внутри VPN (кроме многопоточных загрузок, 1 поток всегда идёт по 1 каналу — Steam, торренты и многопоточный браузер ускоряются сразу).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card vpn-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Статус VPN (Happ / Xray)</div>
+                <div class="card-desc">Суммирование зашифрованных потоков + защита от утечек</div>
+              </div>
+              <span class="pill" id="vpnStatePill">Поиск...</span>
+            </div>
+
+            <div class="vpn-info-grid">
+              <div class="stat-box">
+                <div class="stat-label">Клиент / Ядро</div>
+                <div class="stat-val" id="vpnAppName">—</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Локальный SOCKS5</div>
+                <div class="stat-val mono" id="vpnSocksLabel">—</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Трафик через VPN</div>
+                <div class="stat-val accent-cyan" id="vpnTrafficStats">↓0.0 ↑0.0 Мбит/с</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Напрямую (Исключения)</div>
+                <div class="stat-val accent-green" id="directTrafficStats">↓0.0 ↑0.0 Мбит/с</div>
+              </div>
+            </div>
+
+            <div class="vpn-controls">
+              <label class="field">
+                <span>Режим работы с VPN</span>
+                <select id="vpnModeSelect">
+                  <option value="vpn_protected">Защита VPN + суммирование (Рекомендуется)</option>
+                  <option value="system_proxy">Только системный прокси (игры/консоль напрямую)</option>
+                  <option value="direct">Прямое суммирование без VPN</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Порт SOCKS5 VPN</span>
+                <div class="inline-row">
+                  <input type="text" id="vpnSocksInput" placeholder="auto (127.0.0.1:10808)">
+                  <button class="btn-secondary" id="btnSaveVpn">Применить</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div class="switch-title">Kill Switch (блокировать утечки, если Happ выключен)</div>
+                <div class="switch-desc">Если Happ закрыт, обычный трафик не пойдёт мимо VPN (исключения продолжают работать)</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chkKillSwitch">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Живая нагрузка каналов (60 сек)</div>
+                <div class="card-desc">Реальная суммарная скорость по всем физическим сетям</div>
+              </div>
+              <div class="legend" id="chartLegend"></div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="speedChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="strategy-bar">
+          <div class="strategy-title">Стратегия объединения:</div>
+          <div class="strategy-pills" id="strategyPills">
+            <button class="strat-btn active" data-strategy="smart" title="Обычный сёрфинг идёт через самый быстрый пинг, а загрузки суммируются по всем каналам">
+              ⚡ Умное слияние
+            </button>
+            <button class="strat-btn" data-strategy="max" title="Все потоки сразу распределяются по всем активным сетям для максимальной отдачи">
+              🚀 Максимум скорости
+            </button>
+            <button class="strat-btn" data-strategy="failover" title="Модем телефона не тратит ГБ, пока работает основной интернет, но мгновенно подхватывает связь при обрыве">
+              🛡️ Резерв (Failover)
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Активные интернет-каналы</div>
+              <div class="card-desc">Подключите телефон по USB-модему, второй Wi-Fi или кабель Ethernet — каналы объединятся автоматически</div>
+            </div>
+          </div>
+          <div class="adapters-compact" id="overviewAdapters"></div>
+        </div>
+
+        <div class="card speedtest-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Тест суммарной скорости (12 потоков · 10 сек)</div>
+              <div class="card-desc">Проверьте реальный прирост скорости от объединения сетей внутри VPN или напрямую</div>
+            </div>
+            <div class="inline-row">
+              <select id="speedtestMode" class="compact-select">
+                <option value="vpn">Через Happ VPN</option>
+                <option value="direct">Напрямую (мимо VPN)</option>
+              </select>
+              <button class="btn-primary" id="btnSpeedTest">Запустить тест</button>
+            </div>
+          </div>
+          <div class="speedtest-body hidden" id="speedtestBody">
+            <div class="progress-track"><div class="progress-fill" id="stProgress"></div></div>
+            <div class="speedtest-stats">
+              <div>Текущая: <b class="accent-green" id="stCurrent">0.0</b> Мбит/с</div>
+              <div>Средняя: <b class="accent-cyan" id="stAvg">0.0</b> Мбит/с</div>
+              <div>Пик: <b id="stPeak">0.0</b> Мбит/с</div>
+              <div>Скачано: <b id="stMB">0.0</b> МБ</div>
+            </div>
+            <div class="speedtest-breakdown" id="stBreakdown"></div>
+            <div class="error-banner hidden" id="stError"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ADAPTERS -->
+      <section class="tab" id="tab-adapters">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Сетевые адаптеры</div>
+              <div class="card-desc">Управляйте участием каждой сети, задавайте лимиты скорости (Мбит/с) и удобные названия</div>
+            </div>
+          </div>
+          <div class="adapter-list" id="adaptersFullList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BYPASS -->
+      <section class="tab" id="tab-bypass">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Исключения VPN (Split-Tunneling)</div>
+              <div class="card-desc">Приложения из этого списка скачивают данные <b>напрямую мимо VPN</b> на суммарной скорости всех сетей (экономия трафика и защита VPN-сервера)</div>
+            </div>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-label">Быстрые пресеты:</span>
+            <button class="btn-chip" data-preset="steam">+ Steam</button>
+            <button class="btn-chip" data-preset="torrents">+ Торренты (qBittorrent / uTorrent)</button>
+            <button class="btn-chip" data-preset="epic">+ Epic Games</button>
+            <button class="btn-chip" data-preset="battlenet">+ Battle.net / EA</button>
+          </div>
+
+          <div class="add-bypass-row">
+            <input type="text" id="bypassInput" placeholder="Имя файла процесса, например: steam.exe">
+            <button class="btn-primary" id="btnAddBypass">Добавить в исключения</button>
+          </div>
+
+          <div class="bypass-columns">
+            <div>
+              <div class="sub-heading">Текущие исключения</div>
+              <div class="chip-list" id="bypassList"></div>
+            </div>
+            <div>
+              <div class="sub-heading">
+                Запущенные процессы на ПК
+                <button class="btn-link" id="btnRefreshProcs">Обновить список</button>
+              </div>
+              <div class="proc-list" id="runningProcs"></div>
+            </div>
+          </div>
+          <div class="hint-box">
+            💡 <b>Подсказка:</b> Если в самой программе (например, в qBittorrent или браузере) принудительно прописан прокси <code>127.0.0.1:10808</code>, отключите прокси внутри самой программы — тогда исключение заработает мгновенно.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & LOGS -->
+      <section class="tab" id="tab-settings">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Параметры работы</div>
+            </div>
+            <div class="settings-list">
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Запускать вместе с Windows (без окна UAC)</div>
+                  <div class="switch-desc">Тихий старт в системный трей через Планировщик заданий</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setAutostart"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Игровой режим</div>
+                  <div class="switch-desc">Уводит новые тяжёлые загрузки с канала, где идут игры или голосовой чат</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setGameMode"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Авто-пауза при одном подключении</div>
+                  <div class="switch-desc">Автоматически ставит объединение на паузу, если работает только одна сеть</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setAutoPause"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Беречь модем телефона</div>
+                  <div class="switch-desc">Ограничивает телефонный канал после 3 минут непрерывной высокой нагрузки</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setPhoneCooling"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Показывать скорость в трее</div>
+                  <div class="switch-desc">Отображает живой индикатор Мбит/с рядом с иконкой у часов</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setShowSpeed"><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Определять названия провайдеров</div>
+                  <div class="switch-desc">Показывает имя оператора (МТС, МегаФон, Ростелеком и др.) рядом с сетью</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="setLookupISP"><span class="slider"></span></label>
+              </div>
+              <label class="field mt-12">
+                <span>Обработка IPv6</span>
+                <select id="setV6Mode">
+                  <option value="auto">Авто (использовать IPv4 для равномерного суммирования)</option>
+                  <option value="on">Всегда разрешать IPv6</option>
+                  <option value="off">Отключить IPv6</option>
+                </select>
+              </label>
+            </div>
+            <div class="mt-16">
+              <button class="btn-secondary" id="btnCleanup">Сбросить зависшие маршруты Windows</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Журнал событий (Live)</div>
+            </div>
+            <pre class="log-box" id="logBox"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

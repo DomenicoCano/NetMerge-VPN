@@ -1,0 +1,9 @@
+*.exe
+*.dll
+*.syso
+*.zip
+*.log
+dist/
+result
+.DS_Store
+Thumbs.db
