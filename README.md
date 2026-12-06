@@ -1,88 +1,122 @@
 # NetMerge VPN
 
-[![Скачать EXE](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-NetMerge--VPN.exe-brightgreen?style=for-the-badge&logo=windows)](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN.exe)
+[![Скачать для Windows](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-NetMerge--VPN.exe-brightgreen?style=for-the-badge&logo=windows)](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN.exe)
+[![Скачать для Android](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-NetMerge--VPN--Android.apk-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN-Android.apk)
 
-Портативное приложение для Windows в одном исполняемом файле для суммирования скорости нескольких интернет-каналов (домашний Wi-Fi или Ethernet + смартфон в режиме USB-модема + дополнительный роутер) при постоянно включённом прокси-VPN (**Happ**, **Xray**, **v2rayN**, **sing-box**, **Mihomo/Clash**). Построено на базе [net-merge/net-merge](https://github.com/net-merge/net-merge) с переработкой маршрутизации под локальный SOCKS5-прокси VPN, защитой от зависаний при обрыве канала (`Zero-Freeze Failover`) и интерфейсом WebView2 на русском языке.
+Портативное приложение для **Windows** (в одном `.exe`) и **[Android](#версия-для-android)** (`.apk` без Root) для суммирования скорости нескольких интернет-каналов (Wi-Fi / Ethernet + 4G LTE / 5G или USB-модем) как при постоянно включённом VPN (**Happ**, **Xray**, **VLESS Reality**, **Trojan**, **Shadowsocks**, **VMess**), так и в прямом режиме без VPN. Построено на базе [net-merge/net-merge](https://github.com/net-merge/net-merge) с единым Go-движком балансировки, защитой от зависаний (`Zero-Freeze Failover`) и раздельным туннелированием.
 
 <p align="center">
-  <img src="docs/screenshot-1.png" width="760" alt="NetMerge VPN — вкладка Обзор и VPN">
+  <img src="docs/screenshot-1.png" width="760" alt="NetMerge VPN для Windows — вкладка Обзор и VPN">
 </p>
 
 | Сетевые адаптеры и лимиты | Исключения (Мимо VPN) |
 |---|---|
 | <img src="docs/screenshot-2.png" width="440" alt="Вкладка Сетевые адаптеры"> | <img src="docs/screenshot-3.png" width="440" alt="Вкладка Исключения Мимо VPN"> |
 
-## Установка и запуск
+## Установка и запуск (Windows)
 
 1. Скачайте [`NetMerge-VPN.exe`](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN.exe) из раздела [Releases](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest).
 2. Запустите файл и подтвердите запрос прав администратора (UAC) — они требуются для создания виртуального сетевого адаптера `wintun.dll` и настройки таблицы маршрутизации Windows.
-3. Убедитесь, что ваш VPN-клиент (**Happ**, **v2rayN** и др.) запущен в режиме **Системного прокси** (обычно SOCKS5 `127.0.0.1:10808`), а его собственный режим **TUN / VPN** выключен.
-4. Подключите второй источник интернета (например, Android-смартфон по USB-кабелю с включённой точкой доступа **«USB-модем»** или второй Wi-Fi / кабель) и нажмите **«Включить»** в правом верхнем углу окна.
-5. **Удаление программы:** отключите автозапуск во вкладке **«Настройки и Логи»** (удаляет задачу планировщика Windows `NetMerge-VPN`), нажмите **«Завершить работу»** (или **«Выход»** в трее) и удалите сам `NetMerge-VPN.exe` вместе с каталогами `%APPDATA%\net-merge` и `%LOCALAPPDATA%\NetMergeVPN`.
+3. Убедитесь, что ваш VPN-клиент (**Happ**, **v2rayN** и др.) запущен в режиме **Системного прокси** (SOCKS5), а его собственный режим **TUN / VPN** выключен.
+4. Подключите второй источник интернета (например, смартфон по USB-кабелю в режиме **«USB-модем»** или второй Wi-Fi / кабель) и нажмите **«Включить»** в правом верхнем углу окна.
+5. **Удаление программы:** отключите автозапуск во вкладке **«Настройки и Логи»** (удаляет задачу планировщика Windows `NetMerge-VPN`), нажмите **«Завершить работу»** и удалите сам `NetMerge-VPN.exe` вместе с каталогами `%APPDATA%\net-merge` и `%LOCALAPPDATA%\NetMergeVPN`.
 
-## Что умеет
+---
 
-- **Совместная работа с VPN без петель маршрутизации:** автоматически находит **Happ**, **Xray**, **sing-box**, **v2ray**, **Mihomo** и проверяет локальный SOCKS5-порт (`127.0.0.1:10808`). Весь трафик системы заворачивается в SOCKS5, а исходящие соединения самого процесса VPN выводятся мимо TUN и распределяются балансировщиком по всем физическим сетям.
-- **Три стратегии распределения потоков:**
-  - **Умное слияние** — быстрый старт и низкая задержка для веб-сёрфинга, балансировка тяжелых потоков с учётом пропускной способности, пинга (`PingMs`) и просадок под нагрузкой (`bufferbloat`);
-  - **Максимум скорости** — распределяет все новые потоки по активным каналам;
-  - **Резерв (Failover)** — держит мобильный модем в резерве и переключает потоки при деградации или обрыве основного канала.
-- **Zero-Freeze Failover:** отслеживает активные сокеты и при падении сети, выдергивании кабеля или достижении лимита ГБ мгновенно закрывает зависшие соединения и переводит новые на рабочий канал (таймаут первичного набора `2.2` сек, CGNAT-безопасный keepalive `20`–`28` сек).
-- **Раздельное туннелирование (Мимо VPN):** пресеты в один клик для **Steam**, **Торрентов (qBittorrent / uTorrent)**, **Epic Games**, **Battle.net / EA**, а также выбор любых запущенных `.exe` процессов — их трафик идет напрямую через все объединённые сети в обход VPN.
-- **Защита от утечек:** встроенный **Kill Switch** (блокирует обычный трафик, если Happ выключен, оставляя работать исключения), DNS-over-TCP через SOCKS5 (RFC 1035) и принудительный откат QUIC/UDP `:443` на TCP при необходимости.
-- **Контроль каналов и адаптеров:** автораспознавание Android USB-модема (`Remote NDIS`), отображение пинга (`мс`), расхода трафика за сессию, жёсткого лимита трафика в **ГБ** (`DataCapGB`) и ограничения скорости (`Мбит/с`) для каждого адаптера, встроенный 12-поточный **Speedtest** и восстановление после сна/гибернации Windows.
+## Версия для Android
+
+[![Скачать APK](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-NetMerge--VPN--Android.apk-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN-Android.apk)
+
+Нативное Android-приложение (без Root-прав, **Android 10+**), объединяющее скорость **Wi-Fi + 4G LTE / 5G** через единый системный `VpnService`.
+
+<p align="center">
+  <img src="docs/android-1.png" width="260" alt="NetMerge VPN Android — Обзор, суммирование Wi-Fi и 4G">
+  <img src="docs/android-2.png" width="260" alt="NetMerge VPN Android — встроенный Xray VPN и серверы">
+  <img src="docs/android-3.png" width="260" alt="NetMerge VPN Android — раздельное туннелирование приложений">
+</p>
+
+### Установка и запуск на Android
+
+1. Скачайте [`NetMerge-VPN-Android.apk`](https://github.com/DomenicoCano/NetMerge-VPN/releases/latest/download/NetMerge-VPN-Android.apk) на телефон и откройте файл. Разрешите установку из этого источника (Google Play Защита может предупредить о неизвестном разработчике, так как приложение не публикуется в Google Play).
+2. При первом запуске разрешите уведомления (для отображения скорости в шторке) и по желанию отключите оптимизацию батареи для приложения на карточке вверху экрана, чтобы система не закрывала фоновую службу.
+3. **Если нужен VPN:** откройте вкладку **«VPN»**, скопируйте ключ (`vless://`, `trojan://`, `ss://`, `vmess://`, `socks://`, JSON) или URL подписки в буфер обмена и нажмите **«Из буфера»** / **«Подписка»**.
+4. Включите **Wi-Fi** и **Мобильную сеть (4G/5G)** и нажмите **«Включить»** на вкладке **«Обзор»** (подтвердите системный запрос Android на создание VPN-подключения).
+5. Переключатель **«Шифрование через VPN»** работает на лету без остановки службы: при выключении VPN скорость Wi-Fi + 4G продолжает складываться напрямую.
+
+### Что умеет версия для Android
+
+- **Одновременное удержание Wi-Fi и 4G/5G без Root:** запрашивает оба транспорта параллельно через `ConnectivityManager.requestNetwork` (`TRANSPORT_WIFI` + `TRANSPORT_CELLULAR`) и привязывает каждый сокет через нативный Android NDK API `android_setsocknetwork` + `VpnService.protect` (с поддержкой мобильных сетей IPv6-only `464XLAT`).
+- **Встроенный Xray-core (`v26.11.9`):** поддерживает `VLESS` (Reality, XTLS-Vision, TLS, WebSocket, gRPC, HTTPUpgrade, XHTTP), `Trojan`, `Shadowsocks`, `VMess`, `SOCKS5`, импорт подписок по URL и сырых JSON-конфигов (`mux` отключён для параллельной балансировки), а также подключение к внешнему локальному SOCKS5.
+- **Мгновенный режим без VPN:** одним переключателем можно отключать VPN и продолжать суммировать скорость Wi-Fi + 4G напрямую для всех приложений.
+- **Раздельное туннелирование приложений:** режим **«Мимо VPN (Wi-Fi+4G)»** (через UID-проверку сокетов — обходит VPN, но сохраняет суммирование Wi-Fi + 4G) и **«Вне TUN»** (полное исключение для банков и госсервисов).
+- **Контроль лимитов и интерфейсов:** 3 стратегии (*Умное*, *Максимум*, *Резерв 4G*), лимиты трафика **в ГБ на сессию** и ограничение скорости в Мбит/с для 4G, встроенный 12-поточный **Speedtest** и плитка быстрых настроек в шторке Android.
+
+---
+
+## Что умеет (Windows)
+
+- **Совместная работа с VPN без петель маршрутизации:** автоматически находит **Happ**, **Xray**, **sing-box**, **v2ray**, **Mihomo** и проверяет локальный SOCKS5-порт. Весь трафик системы заворачивается в SOCKS5, а исходящие соединения самого процесса VPN выводятся мимо TUN и распределяются балансировщиком по всем физическим сетям.
+- **Три стратегии распределения потоков:** **Умное слияние**, **Максимум скорости** и **Резерв (Failover)** для экономии трафика мобильного модема.
+- **Zero-Freeze Failover:** отслеживает активные сокеты и при падении сети, отключении кабеля или достижении лимита ГБ мгновенно закрывает зависшие соединения и переводит новые на рабочий канал (`2.2` сек первичный таймаут, CGNAT-совместимый keepalive `20`–`28` сек).
+- **Раздельное туннелирование (Мимо VPN):** пресеты в один клик для **Steam**, **Торрентов (qBittorrent / uTorrent)**, **Epic Games**, **Battle.net / EA**, а также выбор любых запущенных `.exe` процессов.
+- **Защита от утечек и контроль каналов:** встроенный **Kill Switch**, DNS-over-TCP через SOCKS5 (RFC 1035), автоперехват отказов QUIC/UDP `:443`, автораспознавание Android USB-модема (`Remote NDIS`), отображение пинга (`мс`), лимиты ГБ (`DataCapGB`) и встроенный 12-поточный **Speedtest**.
 
 ## Что проверено
 
-- **Релизная сборка `v1.1.0`:** портативный `NetMerge-VPN.exe` (`13,03 МБ`, Windows 10/11 x64, `CGO_ENABLED=0`) со встроенной подписанной библиотекой WireGuard LLC `wintun.dll` `0.14.1`.
-- **Статический анализ и автотесты:** `go vet ./...` без предупреждений и `go test -count=1 ./...` — пройдены тесты во всех 12 тестируемых пакетах (всего 15 пакетов в проекте: `cmd/net-merge`, `internal/engine`, `internal/icon`, `internal/nics`, `internal/provider`, `internal/state`, `internal/tray`, `internal/tun`, `internal/ui`, `internal/update`, `internal/vpn`, `internal/winmenu`, включая тесты маршрутизатора VPN, кэша `iphlpapi`, лимита трафика `DataCapGB`, `Zero-Freeze Failover` и HTTP/SSE API интерфейса).
-- **Графический интерфейс WebView2:** исправлен запуск окна из-под процесса трея с правами администратора — процесс `_ui` запускается с пониженными правами (Medium-IL токен `explorer.exe` через `CreateProcessWithTokenW`), что устраняет белый экран WebView2 из-за блокировки GPU-композитора политикой Windows UIPI.
-- **Проверка приватности:** исходное дерево и собранный `NetMerge-VPN.exe` просканированы скриптом `scan_privacy.py` (UTF-8, UTF-16LE, cp1251) — локальные пути сборки и данные пользователя отсутствуют.
+- **Windows (`NetMerge-VPN.exe`):** сборка с `CGO_ENABLED=0` и встроенной подписанной `wintun.dll` `0.14.1`; `go vet ./...` и автотесты пакетов `cmd/net-merge`, `internal/engine`, `internal/icon`, `internal/nics`, `internal/provider`, `internal/state`, `internal/tun`, `internal/ui`, `internal/update`, `internal/vpn`, `internal/winmenu`; запуск GUI-окна WebView2 из-под процесса с правами администратора через Medium-IL токен `explorer.exe`.
+- **Android (`NetMerge-VPN-Android.apk`):**
+  - Модульные Go-тесты [`android/gobridge`](file:///e:/My%20PROgam/internet/android/gobridge) (`go test -count=1 ./android/gobridge`) — парсинг `vless://` (Reality, Vision), `trojan://`, `ss://`, `vmess://`, Base64-подписок, реальный старт встроенного `Xray 26.11.9`, горячее переключение `VPN <-> Direct` и UID Split-Tunneling.
+  - Релизная сборка с R8 + `shrinkResources`, выравнивание ELF 16 KB (`arm64-v8a` + `x86_64`), проверка подписи `apksigner verify`.
+  - Установка, запуск и отрисовка интерфейса проверены на физическом смартфоне под управлением Android 16 (`arm64-v8a`) и на чистом эмуляторе Android 15 (`x86_64`).
+- **Приватность:** исходный код и оба артефакта проверены сканером `scan_privacy.py` (UTF-8, UTF-16LE, cp1251) — утечек имён профилей, путей сборки и личных данных нет.
 
 ## Известные ограничения
 
-- **Предупреждение Windows SmartScreen:** `NetMerge-VPN.exe` не имеет платной EV-подписи кода (цифровая подпись есть только у встроенного драйвера `wintun.dll`). При первом запуске Windows может показать экран *«Система Windows защитила ваш компьютер»* — нажмите **«Подробнее» → «Выполнить в любом случае»**.
-- **Потоковая балансировка (per-flow):** скорость суммируется между *несколькими* одновременными TCP/UDP-потоками (Steam, торренты, браузер, видео, встроенный Speedtest). Одно одиночное TCP-соединение не может превысить скорость одного канала.
-- **Конфликт режимов TUN:** в клиенте Happ (или другом VPN) необходимо оставить включённым **Системный прокси**, а собственный режим **TUN** отключить, иначе два виртуальных TUN-драйвера будут перехватывать маршруты друг друга (интерфейс предупреждает о таком конфликте).
-- **Не проверялось в этой сессии:** работа на Windows ARM64 и совместимость со сторонними антивирусными фаерволами с глубокой подменой трафика (SSL/TLS inspection). О проблемах пишите в [Issues](https://github.com/DomenicoCano/NetMerge-VPN/issues).
+- **Предупреждения SmartScreen и Play Защиты:** файлы не имеют платной EV-подписи (на Windows подписана только встроенная `wintun.dll` от WireGuard LLC; APK подписан постоянным релизным ключом проекта). На Windows при первом запуске нажмите **«Подробнее» → «Выполнить в любом случае»**, на Android разрешите установку из внешнего источника.
+- **Потоковая балансировка (per-flow):** скорость суммируется между *несколькими* одновременными соединениями (браузер, Steam, торренты, встроенный Speedtest); одно одиночное TCP-соединение не превысит скорость одного канала.
+- **На Windows — режим Happ/VPN:** в стороннем VPN-клиенте должен быть включён режим **Системный прокси**, а его собственный **TUN** отключён во избежание конфликта маршрутов.
+- **Не проверялось:** работа на Windows ARM64, 32-битных Android (`armeabi-v7a`) и замер реального суммирования сотовой сети оператора 4G + Wi-Fi в длительной поездке (тест на эмуляторе проверял интерфейс; замер пропускной способности сотового оператора зависит от тарифа и модема). О проблемах пишите в [Issues](https://github.com/DomenicoCano/NetMerge-VPN/issues).
 
 ## Сборка из исходников
 
-- **Требования:** Windows 10/11 (x64), PowerShell 5.1+, [Go](https://go.dev/) `1.27+` (`CGO_ENABLED=0`, компилятор C/GCC не требуется).
-- **Сборка портативного EXE:**
-
+### Windows (`NetMerge-VPN.exe`)
+- **Требования:** Windows 10/11 x64, PowerShell 5.1+, [Go](https://go.dev/) `1.27+` (`CGO_ENABLED=0`, компилятор C/GCC не требуется).
 ```powershell
-powershell -ExecutionPolicy Bypass -Command "& .\scripts\build-portable.ps1 -Version 1.1.0 -CopyToDesktop:$false"
+powershell -ExecutionPolicy Bypass -Command "& .\scripts\build-portable.ps1 -Version 1.2.0 -CopyToDesktop:$false"
 ```
 
-Скрипт `scripts\build-portable.ps1` автоматически скачает `wintun.dll` (`0.14.1`) через `scripts\fetch-wintun.ps1` с проверкой SHA-256 и цифровой подписи WireGuard LLC, выполнит `go vet` и `go test`, соберёт ресурсы (`go-winres`) и скомпилирует `dist\NetMerge-VPN.exe` с флагом `-trimpath`.
+### Android (`NetMerge-VPN-Android.apk`)
+- **Требования:** JDK 21, Android SDK (Platform 35–37, Build-Tools 36), Android NDK `r27c+`, Gradle `9.6+`, Go `1.27+`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-android.ps1 -Version 1.2.0
+```
+*(Ключ подписи `*.jks` и `local.properties` автоматически остаются вне git.)*
 
-> Если запускать `go test ./...` вручную на чистом клоне репозитория до запуска `build-portable.ps1`, сначала выполните `.\scripts\fetch-wintun.ps1 -OutDir internal\tun\embed`, так как пакет `internal/tun` встраивает `wintun.dll` через `//go:embed`.
+## Контрольные суммы (`v1.2.0`)
 
-## Контрольная сумма
-
-- **Файл:** `NetMerge-VPN.exe` (`v1.1.0`)
-- **SHA-256:** `39b0e2b98cf835f2f7014fe1f634ac8f2d535789fa589d2f6f3ded5c85d8a579`
+| Файл | Назначение | SHA-256 |
+|---|---|---|
+| `NetMerge-VPN.exe` | Windows 10/11 (x64, `13,03 МБ`) | `39b0e2b98cf835f2f7014fe1f634ac8f2d535789fa589d2f6f3ded5c85d8a579` |
+| `NetMerge-VPN-Android.apk` | Android 10+ (`arm64-v8a` + `x86_64`, `28,37 МБ`) | `fde5503d18c1eb4f7884700374fd233215315a98271d5c380e6bae9370872ed4` |
 
 ## Состав репозитория
 
 | Путь | Назначение |
 |---|---|
-| `cmd/net-merge/` | Точка входа, CLI, управление треем, автоподъём прав и режим `_ui` |
-| `internal/vpn/` | Детектор Happ/Xray/sing-box, таблица PID сокетов `iphlpapi`, маршрутизатор SOCKS5 + Split-Tunneling, DNS-over-TCP |
-| `internal/engine/` | Балансировщик, стратегии (`smart` / `max` / `failover`), `Zero-Freeze Failover`, замер пинга, лимиты ГБ и охлаждение модема |
-| `internal/ui/` | Встроенный HTTP/SSE сервер, 12-поточный Speedtest, понижение токена `explorer.exe` для WebView2 и фронтенд (`web/`) |
-| `internal/tun/` | Инициализация виртуального адаптера Wintun, извлечение подписанной `wintun.dll`, настройка маршрутов |
-| `internal/nics/`, `internal/provider/` | Обнаружение физических адаптеров, автоопределение Android USB RNDIS, имена операторов и шлюзов |
-| `internal/platform/`, `internal/state/`, `internal/tray/` | Сохранение настроек, автозапуск через Task Scheduler, меню системного трея |
-| `scripts/` | Скрипты сборки `build-portable.ps1` и загрузки/проверки `fetch-wintun.ps1` |
-| `packaging/icons/` | Иконка приложения, встраиваемая в `.exe` при сборке |
-| `docs/` | Скриншоты интерфейса и иконка |
+| `cmd/net-merge/` | Точка входа Windows-версии, CLI, трей, автоподъём прав и окно `_ui` |
+| `internal/vpn/` | Детектор Happ/Xray/sing-box, таблица сокетов `iphlpapi`, маршрутизатор SOCKS5 + Split-Tunneling, DNS-over-TCP |
+| `internal/engine/` | Общий балансировщик для ПК и Android (`smart` / `max` / `failover`), `Zero-Freeze Failover`, замер пинга и лимиты ГБ |
+| `internal/nics/`, `internal/provider/` | Поиск физических адаптеров на ПК и нативная привязка `android_setsocknetwork` через `<android/multinetwork.h>` на Android |
+| `internal/ui/`, `internal/tun/`, `internal/platform/`, `internal/state/`, `internal/tray/` | Веб-панель WebView2 для Windows, 12-поточный Speedtest, драйвер Wintun, сохранение настроек и меню трея |
+| `android/gobridge/` | Go JNI-мост, парсер ссылок/подписок (`vless`, `trojan`, `ss`, `vmess`) и интеграция `Xray-core` с балансировщиком |
+| `android/app/` | Android-приложение на Kotlin + Jetpack Compose (`NetMergeVpnService`, `MultiNetworkTracker`, 4 экрана UI, плитка) |
+| `scripts/` | Скрипты сборки `build-portable.ps1` (Windows), `build-android.ps1` (Android) и загрузки `fetch-wintun.ps1` |
+| `docs/` | Обезличенные скриншоты интерфейсов Windows и Android |
 
-Скомпилированный `NetMerge-VPN.exe` и двоичный файл `wintun.dll` не хранятся в дереве git — готовый исполняемый файл публикуется в разделе [Releases](https://github.com/DomenicoCano/NetMerge-VPN/releases).
+Скомпилированные `NetMerge-VPN.exe`, `NetMerge-VPN-Android.apk`, `wintun.dll`, `libnetmerge.so` и ключи подписи не хранятся в git — готовые бинарники публикуются в [Releases](https://github.com/DomenicoCano/NetMerge-VPN/releases).
 
 ## Важно
 
-Проект является независимой доработкой и не связан с разработчиками Happ, Xray или WireGuard LLC.
+Проект является независимой разработкой и не связан с разработчиками Happ, Xray или WireGuard LLC.
 
-Основан на [net-merge/net-merge](https://github.com/net-merge/net-merge) (Rohit Mahto, лицензия [MIT](LICENSE)). Использует компоненты с открытым исходным кодом: [tun2socks](https://github.com/xjasonlyu/tun2socks) (MIT), [gVisor](https://github.com/google/gvisor) (Apache-2.0), [wintun](https://www.wintun.net/) (WireGuard Prebuilt Binaries License), [go-webview2](https://github.com/jchv/go-webview2) (MIT) и [fyne.io/systray](https://github.com/fyne-io/systray) (Apache-2.0) — подробнее в [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Основан на [net-merge/net-merge](https://github.com/net-merge/net-merge) (Rohit Mahto, лицензия [MIT](LICENSE)). Использует компоненты с открытым исходным кодом: [tun2socks](https://github.com/xjasonlyu/tun2socks) (MIT), [gVisor](https://github.com/google/gvisor) (Apache-2.0), [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0), [wintun](https://www.wintun.net/) (WireGuard Prebuilt Binaries License), [go-webview2](https://github.com/jchv/go-webview2) (MIT) и [fyne.io/systray](https://github.com/fyne-io/systray) (Apache-2.0) — подробнее в [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

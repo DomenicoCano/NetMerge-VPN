@@ -1,5 +1,12 @@
 *.exe
 *.dll
+*.so
+*.apk
+*.aab
+*.jar
+*.jks
+*.keystore
+keystore.properties
 *.syso
 *.zip
 *.log
@@ -7,3 +14,10 @@ dist/
 result
 .DS_Store
 Thumbs.db
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
+android/app/src/main/res/mipmap-*/ic_launcher.png

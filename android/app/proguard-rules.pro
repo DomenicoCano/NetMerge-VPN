@@ -1,0 +1,2 @@
+-keep class com.netmerge.vpn.core.GoBridge { *; }
+-keepclassmembers class com.netmerge.vpn.core.GoBridge { *; }

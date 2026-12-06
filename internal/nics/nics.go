@@ -10,12 +10,14 @@ import (
 // Nic is one physical adapter with the source addresses flows are pinned to: its IPv4 address
 // and/or its global IPv6 address (either may be nil).
 type Nic struct {
-	Name   string
-	Index  int // interface index, used to force egress (IP_UNICAST_IF); 0 = don't force
-	IP     net.IP
-	IP6    net.IP
-	Weight float64
-	Phone  bool // a phone sharing its mobile data: the scheduler goes easy on it (see engine/phone.go)
+	Name      string
+	Index     int      // interface index, used to force egress (IP_UNICAST_IF); 0 = don't force
+	NetHandle uint64   // Android Network.getNetworkHandle(); 0 on desktop OSes
+	DNS       []string // optional per-network DNS servers (e.g. from Android LinkProperties)
+	IP        net.IP
+	IP6       net.IP
+	Weight    float64
+	Phone     bool // a phone sharing its mobile data: the scheduler goes easy on it (see engine/phone.go)
 }
 
 // Skip is an adapter that was seen but not used, with the reason (shown by `net-merge list`).

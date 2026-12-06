@@ -64,6 +64,9 @@ type Slot struct {
 	key   string
 	addr  atomic.Pointer[slotAddr]
 
+	netHandle  atomic.Uint64
+	dnsServers atomic.Value // []string
+
 	active, total, failed atomic.Int64 // active is across families (idle check on removal)
 	actF                  [2]atomic.Int64
 	bytesIn, bytesOut     [2]atomic.Int64
@@ -222,6 +225,21 @@ func (sl *Slot) ip(f Family) net.IP {
 		return a.ip6
 	}
 	return a.ip4
+}
+
+// NetHandle returns the Android network handle bound to this slot, or 0 on desktop OSes.
+func (sl *Slot) NetHandle() uint64 {
+	return sl.netHandle.Load()
+}
+
+// DNSServers returns the per-network DNS server IPs assigned to this slot, if any.
+func (sl *Slot) DNSServers() []string {
+	if v := sl.dnsServers.Load(); v != nil {
+		if s, ok := v.([]string); ok {
+			return s
+		}
+	}
+	return nil
 }
 
 type SlotStats struct {
@@ -430,6 +448,10 @@ func (s *Scheduler) Update(nics []nics.Nic) {
 		if found == nil {
 			sl := &Slot{Name: n.Name, Index: n.Index, key: n.Name, weight: [2]float64{n.Weight, n.Weight}, present: true}
 			sl.addr.Store(na)
+			sl.netHandle.Store(n.NetHandle)
+			if len(n.DNS) > 0 {
+				sl.dnsServers.Store(append([]string(nil), n.DNS...))
+			}
 			sl.phone.Store(n.Phone)
 			s.applyLimit(sl)
 			s.applyDataCap(sl)
@@ -438,6 +460,12 @@ func (s *Scheduler) Update(nics []nics.Nic) {
 		}
 		found.present = true
 		found.phone.Store(n.Phone)
+		oldNH := found.netHandle.Swap(n.NetHandle)
+		if len(n.DNS) > 0 {
+			found.dnsServers.Store(append([]string(nil), n.DNS...))
+		} else {
+			found.dnsServers.Store([]string(nil))
+		}
 		if !s.auto {
 			found.weight = [2]float64{n.Weight, n.Weight}
 		}
@@ -446,6 +474,9 @@ func (s *Scheduler) Update(nics []nics.Nic) {
 			changed := !old.ip4.Equal(na.ip4)
 			if f == Fam6 {
 				changed = !old.ip6.Equal(na.ip6)
+			}
+			if oldNH != n.NetHandle {
+				changed = true
 			}
 			if changed {
 				found.state[f] = stateUnknown

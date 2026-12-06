@@ -129,6 +129,63 @@ func classify(err error) dialClass {
 	return dialClass{rep: repFailure}
 }
 
+func (sl *Slot) netResolver() *net.Resolver {
+	nh := sl.NetHandle()
+	if nh == 0 {
+		return nil
+	}
+	servers := sl.DNSServers()
+	var targets []string
+	for _, s := range servers {
+		if ip := net.ParseIP(s); ip != nil {
+			targets = append(targets, net.JoinHostPort(ip.String(), "53"))
+		}
+	}
+	if len(targets) == 0 {
+		targets = []string{"77.88.8.8:53", "8.8.8.8:53"}
+	}
+	return &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+			d := net.Dialer{
+				Timeout: 2 * time.Second,
+				Control: nics.ForceHandleEgress(nh, sl.Index, false),
+			}
+			var lastErr error
+			for _, t := range targets {
+				c, err := d.DialContext(ctx, network, t)
+				if err == nil {
+					return c, nil
+				}
+				lastErr = err
+			}
+			if lastErr != nil {
+				return nil, lastErr
+			}
+			return d.DialContext(ctx, network, address)
+		},
+	}
+}
+
+func (sl *Slot) dialer(f Family, timeout, keepAlive time.Duration) net.Dialer {
+	nh := sl.NetHandle()
+	d := net.Dialer{
+		Timeout:   timeout,
+		KeepAlive: keepAlive,
+		Control:   nics.ForceHandleEgress(nh, sl.Index, f == Fam6),
+	}
+	if nh == 0 {
+		if ip := sl.ip(f); ip != nil {
+			d.LocalAddr = &net.TCPAddr{IP: ip}
+		}
+	} else {
+		// On Android, android_setsocknetwork picks the source address transparently (critical for 464XLAT clat4)
+		// and PreferGo avoids dialing closed loopback 127.0.0.1:53 inside untrusted_app.
+		d.Resolver = sl.netResolver()
+	}
+	return d
+}
+
 // DialTCP connects to host:port over one NIC, failing over to the others on link-level errors.
 // On success the caller owns the returned slot and must Relay or Release it.
 func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn, *Slot, Family, error) {
@@ -153,12 +210,7 @@ func (b *Balancer) DialTCP(ctx context.Context, host string, port int) (net.Conn
 		if len(tried) == 1 && b.S.UsableCount(f) >= 2 && timeout > 2200*time.Millisecond {
 			timeout = 2200 * time.Millisecond // fast failover to healthy backup link
 		}
-		d := net.Dialer{
-			LocalAddr: &net.TCPAddr{IP: sl.ip(f)},            // binding the source IP pins the flow to this NIC
-			Control:   nics.ForceEgress(sl.Index, f == Fam6), // and this forces egress even if the TUN's routes match
-			Timeout:   timeout,
-			KeepAlive: b.S.keepAlive(sl),
-		}
+		d := sl.dialer(f, timeout, b.S.keepAlive(sl))
 		conn, err := d.DialContext(ctx, network, net.JoinHostPort(host, strconv.Itoa(port)))
 		if err == nil {
 			return conn, sl, f, nil

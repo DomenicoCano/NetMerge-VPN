@@ -84,6 +84,10 @@ type Router struct {
 	findTCP func(port uint16) (ProcInfo, bool)
 	findUDP func(port uint16) (ProcInfo, bool)
 
+	// ShouldBypassFlow allows platforms without local port->PID tables (e.g. Android
+	// ConnectivityManager.getConnectionOwnerUid) to route specific apps directly over Multi-WAN.
+	ShouldBypassFlow func(proto string, srcIP netip.Addr, srcPort uint16, dstIP netip.Addr, dstPort uint16) bool
+
 	// OnProxyError is called when dialing the local VPN SOCKS5 proxy fails so the
 	// caller can refresh VPN detection immediately (e.g. after switching servers in Happ).
 	OnProxyError func() Status
@@ -253,6 +257,10 @@ func (r *Router) DialContext(ctx context.Context, m *M.Metadata) (net.Conn, erro
 	dstIP := m.DstIP.Unmap()
 	proc, found := r.findTCP(m.SrcPort)
 	dec, _, socksAddr, killSwitch := r.decide(proc, found, dstIP)
+	if dec == routeViaProxy && r.ShouldBypassFlow != nil && r.ShouldBypassFlow("tcp", m.SrcIP.Unmap(), m.SrcPort, dstIP, m.DstPort) {
+		dec = routeBypass
+		killSwitch = false
+	}
 
 	switch dec {
 	case routeVPNCore:
@@ -314,6 +322,10 @@ func (r *Router) DialUDP(m *M.Metadata) (net.PacketConn, error) {
 	}
 	proc, found := r.findUDP(m.SrcPort)
 	dec, _, socksAddr, killSwitch := r.decide(proc, found, dstIP)
+	if dec == routeViaProxy && r.ShouldBypassFlow != nil && r.ShouldBypassFlow("udp", m.SrcIP.Unmap(), m.SrcPort, dstIP, m.DstPort) {
+		dec = routeBypass
+		killSwitch = false
+	}
 
 	switch dec {
 	case routeVPNCore:

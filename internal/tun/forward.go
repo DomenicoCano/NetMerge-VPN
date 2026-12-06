@@ -14,10 +14,14 @@ import (
 	"github.com/xjasonlyu/tun2socks/v2/tunnel"
 )
 
-// installForwarders replaces tun2socks' TCP/UDP handlers with equivalents that can refuse IPv6
+// InstallForwarders replaces tun2socks' TCP/UDP handlers with equivalents that can refuse IPv6
 // flows. The refusal has to happen at the SYN (RST before the handshake completes): once the
 // userland stack has accepted the connection the app believes it is connected, and a browser
 // that "won" the race on IPv6 will not fall back to IPv4 after a later reset.
+func InstallForwarders(s *stack.Stack, allowV6 func() bool) {
+	installForwarders(s, allowV6)
+}
+
 func installForwarders(s *stack.Stack, allowV6 func() bool) {
 	isV6 := func(id stack.TransportEndpointID) bool { return id.LocalAddress.Len() == header.IPv6AddressSize }
 

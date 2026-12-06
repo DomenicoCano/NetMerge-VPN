@@ -1,10 +1,7 @@
 package engine
 
 import (
-	"net"
 	"time"
-
-	"net-merge/internal/nics"
 )
 
 // Internet reachability probes: a TCP connect to well-known anycast IPs, bound to the NIC.
@@ -47,7 +44,7 @@ func probeWithRTT(sl *Slot, f Family) (bool, time.Duration) {
 	for _, t := range targets {
 		go func(target string) {
 			start := time.Now()
-			d := net.Dialer{LocalAddr: &net.TCPAddr{IP: ip}, Control: nics.ForceEgress(sl.Index, f == Fam6), Timeout: probeTimeout}
+			d := sl.dialer(f, probeTimeout, 0)
 			if c, err := d.Dial(network, target); err == nil {
 				rtt := time.Since(start)
 				c.Close()
